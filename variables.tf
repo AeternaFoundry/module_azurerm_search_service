@@ -58,6 +58,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.search_services : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.search_services : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -93,7 +101,7 @@ EOT
         contains(["basic", "free", "standard", "standard3", "standard2", "storage_optimized_l1", "storage_optimized_l2"], v.sku)
       )
     ])
-    error_message = "must be one of: basic, free, standard, standard3, standard2, storage_optimized_l1, storage_optimized_l2"
+    error_message = "must be one of: \"basic\", \"free\", \"standard\", \"standard3\", \"standard2\", \"storage_optimized_l1\", \"storage_optimized_l2\""
   }
   validation {
     condition = alltrue([
@@ -117,7 +125,7 @@ EOT
         v.authentication_failure_mode == null || (contains(["http401WithBearerChallenge", "http403"], v.authentication_failure_mode))
       )
     ])
-    error_message = "must be one of: http401WithBearerChallenge, http403"
+    error_message = "must be one of: \"http401WithBearerChallenge\", \"http403\""
   }
   validation {
     condition = alltrue([
@@ -125,7 +133,7 @@ EOT
         v.hosting_mode == null || (contains([for v in ["Default", "HighDensity"] : lower(v)], lower(v.hosting_mode)))
       )
     ])
-    error_message = "must be one of: Default, HighDensity"
+    error_message = "must be one of: \"Default\", \"HighDensity\""
   }
   validation {
     condition = alltrue([
@@ -133,7 +141,7 @@ EOT
         v.semantic_search_sku == null || (contains(["free", "standard"], v.semantic_search_sku))
       )
     ])
-    error_message = "must be one of: free, standard"
+    error_message = "must be one of: \"free\", \"standard\""
   }
   validation {
     condition = alltrue([
@@ -141,7 +149,7 @@ EOT
         v.network_rule_bypass_option == null || (contains(["AzureServices", "None"], v.network_rule_bypass_option))
       )
     ])
-    error_message = "must be one of: AzureServices, None"
+    error_message = "must be one of: \"AzureServices\", \"None\""
   }
   validation {
     condition = alltrue([
@@ -149,7 +157,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.search_services : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -159,6 +175,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
